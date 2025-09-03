@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Weather App</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: "Segoe UI", sans-serif;
+            background: linear-gradient(135deg, #2193b0, #6dd5ed);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            background: #fff;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            width: 100%;
+            max-width: 400px;
+            text-align: center;
+        }
+
+        h1 {
+            font-size: 2rem;
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        input {
+            width: 85%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            font-size: 1rem;
+        }
+
+        .btn-group {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        button {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            background: #2193b0;
+            color: #fff;
+            font-size: 1rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        button:hover {
+            background: #176678;
+        }
+
+        .weather {
+            margin-top: 20px;
+            background: #f9f9f9;
+            padding: 20px;
+            border-radius: 10px;
+            display: none;
+        }
+
+        .weather img {
+            width: 100px;
+            height: 100px;
+        }
+
+        .temp {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+
+        .details {
+            margin-top: 10px;
+            font-size: 1rem;
+            color: #555;
+        }
+
+        .error-message {
+            color: red;
+            font-size: 1.2rem;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>🌤 Weather App</h1>
+        <input type="text" id="cityInput" placeholder="Enter city name" />
+        <div class="btn-group">
+            <button onclick="getWeatherByCity()">Search</button>
+            <button onclick="getWeatherByLocation()">📍 My Location</button>
+        </div>
+        <div id="weatherResult" class="weather"></div>
+        <div id="errorResult" class="error-message"></div>
+    </div>
+
+    <script>
+        const apiKey = "622147cd00c47bbae4673dcdd2514de2"; // Replace with your Weatherstack API key
+
+        // Get weather by city name
+        async function getWeatherByCity() {
+            const city = document.getElementById("cityInput").value.trim();
+            if (!city) {
+                displayError("Please enter a city name.");
+                return;
+            }
+
+            const url = `http://api.weatherstack.com/current?access_key=${apiKey}&query=${encodeURIComponent(city)}`;
+
+            try {
+                const response = await fetch(url);
+                const data = await response.json();
+
+                if (data.error) {
+                    displayError(data.error.info);
+                    return;
+                }
+
+                displayWeather(data);
+            } catch (error) {
+                displayError("Unable to fetch weather for the city.");
+            }
+        }
+
+        // Get weather by geolocation
+        function getWeatherByLocation() {
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(
+                    async (position) => {
+                        const { latitude, longitude } = position.coords;
+
+                        const url = `http://api.weatherstack.com/current?access_key=${apiKey}&query=${latitude},${longitude}`;
+
+                        try {
+                            const response = await fetch(url);
+                            const data = await response.json();
+
+                            if (data.error) {
+                                displayError(data.error.info);
+                                return;
+                            }
+
+                            displayWeather(data);
+                        } catch (error) {
+                            displayError("Unable to retrieve weather based on your location.");
+                        }
+                    },
+                    () => {
+                        displayError("Unable to retrieve your location.");
+                    }
+                );
+            } else {
+                displayError("Geolocation is not supported by this browser.");
+            }
+        }
+
+        // Display weather details
+        function displayWeather(data) {
+            const weatherDiv = document.getElementById("weatherResult");
+            const errorDiv = document.getElementById("errorResult");
+            errorDiv.innerHTML = ''; // Clear any previous error message
+
+            weatherDiv.style.display = "block";
+            weatherDiv.innerHTML = `
+                <h2>${data.location.name}, ${data.location.country}</h2>
+                <img src="${data.current.weather_icons[0]}" alt="${data.current.weather_descriptions[0]}">
+                <div class="temp">${Math.round(data.current.temperature)}°C</div>
+                <div class="details">
+                    🌥 Condition: ${data.current.weather_descriptions[0]}<br>
+                    💧 Humidity: ${data.current.humidity}%<br>
+                    🌬 Wind Speed: ${data.current.wind_speed} km/h
+                </div>
+            `;
+        }
+
+        // Display error message
+        function displayError(message) {
+            const errorDiv = document.getElementById("errorResult");
+            const weatherDiv = document.getElementById("weatherResult");
+            weatherDiv.style.display = "none"; // Hide weather result
+
+            errorDiv.innerHTML = message; // Show error message
+        }
+    </script>
+</body>
+
+</html>
